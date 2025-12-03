@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kuzu Takip - Profesyonel</title>
+<style>
+body { font-family: Arial; padding: 15px; background: #f4f4f4; }
+.card { background: white; padding: 15px; margin-bottom: 15px; border-radius: 12px; box-shadow: 0 0 8px #0002; }
+input, textarea, select { width: 100%; padding: 8px; margin: 6px 0; border-radius: 8px; border: 1px solid #ccc; }
+button { width: 100%; padding: 10px; background: black; color: white; border-radius: 10px; font-size: 16px; margin-top: 6px; }
+img { width: 100%; border-radius: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h2><b>Kuzu Takip Uygulaması - Profesyonel</b></h2>
+<div class="card">
+<select id="tur">
+<option value="kuzu">Kuzu</option>
+<option value="koyun">Koyun</option>
+<option value="koc">Koç</option>
+</select>
+<input id="isim" placeholder="Hayvan adı yaz" />
+<input id="dogum" type="date" placeholder="Doğum tarihi" />
+<input id="anne" placeholder="Anne (opsiyonel)" />
+<select id="baba"><option value="">Baba seç (opsiyonel)</option></select>
+<textarea id="not" placeholder="Not ekle (opsiyonel)"></textarea>
+<input type="file" id="foto" accept="image/*" capture="camera" />
+<h4>Hastalıklar</h4>
+<input id="hastalikYeni" placeholder="Yeni hastalık ekle" />
+<button onclick="hastalikEkle()">Hastalık ekle</button>
+<select id="hastalik" multiple size="3"></select>
+<h4>Durum</h4>
+<select id="durum">
+<option value="aktif">Aktif</option>
+<option value="satildi">Satıldı</option>
+<option value="olu">Öldü</option>
+<option value="emziriyor">Emziriyor</option>
+<option value="kuru">Kuru</option>
+<option value="kisir">Kısır</option>
+</select>
+<button onclick="ekle()">Ekle / Güncelle</button>
+</div>
+<div id="liste"></div>
+<script>
+let kuzular = [];
+let hastaliklar = [];
+function ekle() {
+const tur = document.getElementById("tur").value;
+const isim = document.getElementById("isim").value;
+if(!isim) return;
+const dogum = document.getElementById("dogum").value;
+const anne = document.getElementById("anne").value;
+const baba = document.getElementById("baba").value;
+const durum = document.getElementById("durum").value;
+const hastalikSec = Array.from(document.getElementById("hastalik").selectedOptions).map(o=>o.value);
+const nott = document.getElementById("not").value;
+const fotoInput = document.getElementById("foto").files[0];
+const fotoURL = fotoInput?URL.createObjectURL(fotoInput):null;
+const yeni = {id:Date.now(),tur,isim,dogum,anne,baba,hastalik:hastalikSec,nott,fotoURL,durum};
+kuzular.push(yeni);
+kaydet();
+guncelle();
+document.getElementById("isim").value="";
+document.getElementById("dogum").value="";
+document.getElementById("anne").value="";
+document.getElementById("baba").value="";
+document.getElementById("not").value="";
+document.getElementById("foto").value="";
+document.getElementById("hastalik").value=[];
+document.getElementById("durum").value="aktif";
+}
+function duzenle(id){
+const k=kuzular.find(x=>x.id===id);
+if(!k) return;
+document.getElementById("tur").value=k.tur;
+document.getElementById("isim").value=k.isim;
+document.getElementById("dogum").value=k.dogum;
+document.getElementById("anne").value=k.anne;
+document.getElementById("baba").value=k.baba;
+document.getElementById("not").value=k.nott;
+document.getElementById("durum").value=k.durum;
+Array.from(document.getElementById("hastalik").options).forEach(opt=>{opt.selected=k.hastalik.includes(opt.value)});
+kuzular=kuzular.filter(x=>x.id!==id);
+kaydet();
+guncelle();
+}
+function sil(id){kuzular=kuzular.filter(x=>x.id!==id);kaydet();guncelle();}
+function hastalikEkle(){const h=document.getElementById("hastalikYeni").value;if(!h)return;if(!hastaliklar.includes(h))hastaliklar.push(h);document.getElementById("hastalikYeni").value="";guncelleHastalik();kaydet();}
+function guncelleHastalik(){const hSec=document.getElementById("hastalik");hSec.innerHTML='';hastaliklar.forEach(h=>{const opt=document.createElement('option');opt.value=h;opt.text=h;hSec.add(opt);});}
+function guncelle(){const liste=document.getElementById("liste");liste.innerHTML='';const babaSelect=document.getElementById("baba");babaSelect.innerHTML='<option value="">Baba seç (opsiyonel)</option>';kuzular.forEach(k=>{if(k.tur==='koc'){const opt=document.createElement('option');opt.value=k.isim;opt.text=k.isim;babaSelect.add(opt);}const div=document.createElement("div");div.className="card";div.innerHTML=`<h3>${k.isim}</h3><p><b>Tür:</b> ${k.tur}</p><p><b>Doğum:</b> ${k.dogum||'-'}</p><p><b>Anne:</b> ${k.anne||'-'}</p><p><b>Baba:</b> ${k.baba||'-'}</p><p><b>Hastalık:</b> ${k.hastalik.join(', ')||'-'}</p><p><b>Durum:</b> ${k.durum}</p>${k.nott?`<p><b>Not:</b> ${k.nott}</p>`:''}${k.fotoURL?`<img src=\"${k.fotoURL}\">`:''}<button onclick="duzenle(${k.id})">Düzenle</button><button onclick="sil(${k.id})">Sil</button>`;liste.appendChild(div);});}
+function kaydet(){localStorage.setItem("kuzu_listesi",JSON.stringify(kuzular));localStorage.setItem("hastalik_listesi",JSON.stringify(hastaliklar));}
+window.onload=()=>{const kayit=localStorage.getItem("kuzu_listesi");const kayitH=localStorage.getItem("hastalik_listesi");if(kayit) kuzular=JSON.parse(kayit);if(kayitH) hastaliklar=JSON.parse(kayitH);guncelle();guncelleHastalik();};
+</script>
+</body>
+</html>
